@@ -18,6 +18,7 @@ import { PlayerPage } from './screens/PlayerPage'
 import { TeamPage } from './screens/TeamPage'
 import { ClipProvider } from './clip'
 import { pct } from './components/bits'
+import { expectedPayout, PAYOUT } from './engine/sim'
 import { EmptyState, ShortcutChip, Skeleton, StatGroup, useMagneticHover } from './components/glass'
 import { LoreLine, QuietDot, useDeskLore } from './components/Lore'
 import { noteHash } from './deskHistory'
@@ -217,6 +218,7 @@ export function App() {
                 { label: 'Playoff odds', value: pct(engine!.sim.playoff[desk.me.id]) },
                 { label: 'Bye odds', value: pct(engine!.sim.bye[desk.me.id]) },
                 { label: 'Title odds', value: pct(engine!.sim.title[desk.me.id]), tone: 'up' },
+                { label: 'Expected payout', value: `$${Math.round(expectedPayout({ title: engine!.sim.title[desk.me.id], second: engine!.sim.second[desk.me.id], third: engine!.sim.third[desk.me.id], mostPoints: engine!.sim.mostPoints[desk.me.id] }) - PAYOUT.buyIn).toLocaleString('en-US')}`, title: `Probability-weighted prizes minus the $${PAYOUT.buyIn} buy-in` },
               ]}
             />
           </>

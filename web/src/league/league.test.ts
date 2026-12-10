@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { FantasyData, Game, Team } from '../types'
 import type { TeamOutlook } from '../engine/lineup'
-import { makeNoise, remainingGames, simulate } from '../engine/sim'
+import { expectedPayout, makeNoise, PAYOUT, remainingGames, simulate } from '../engine/sim'
 import { seedsNow, standingsOrder, winPct } from './standings'
 import { DARK_INK_FROM, rankCell, rankIntensity, rankMix } from './shade'
 import { simDrivers } from './drivers'
@@ -118,5 +118,24 @@ describe('sim drivers', () => {
       expect(sim.avgWins[t.id]).toBeCloseTo(t.wins + won)
       expect(drivers.get(t.id)!.gamesLeft).toBe(remainingGames(d).filter((g) => g.home === t.id || g.away === t.id).length)
     }
+  })
+
+  test('place odds and most-points odds each name one winner per season', () => {
+    const { d, outlooks } = league()
+    const noise = makeNoise(d.teams.map((t) => t.id), [6, 7, 8, 9, 10], 1)
+    noise.z.fill(0)
+    noise.strength.fill(0)
+    const sim = simulate(d, new Map(), noise, outlooks)
+    const sum = (bag: Record<number, number>) => d.teams.reduce((s, t) => s + bag[t.id], 0)
+    expect(sum(sim.title)).toBeCloseTo(1)
+    expect(sum(sim.second)).toBeCloseTo(1)
+    expect(sum(sim.third)).toBeCloseTo(1)
+    expect(sum(sim.mostPoints)).toBeCloseTo(1)
+    expect(sim.title[1]).toBe(1)
+    expect(sim.second[3]).toBe(1)
+    expect(sim.third[5]).toBe(1)
+    expect(sim.mostPoints[1]).toBe(1)
+    expect(expectedPayout({ title: 1, second: 0, third: 0, mostPoints: 1 })).toBe(PAYOUT.champion + PAYOUT.mostPoints)
+    expect(expectedPayout({ title: sim.title[1], second: 0, third: 0, mostPoints: sim.mostPoints[1] })).toBe(1700)
   })
 })
