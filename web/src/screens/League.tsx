@@ -3,6 +3,7 @@ import { useEngineCtx } from '../dataContext'
 import { useNumbered } from '../focus'
 import { fmt, pct } from '../components/bits'
 import { GlassCard } from '../components/glass'
+import { expectedPayout, PAYOUT } from '../engine/sim'
 import { DRIVER_NOTE, SIM_ODDS_NOTE, simDrivers } from '../league/drivers'
 import { LEAGUE_SECTION_ORDER, type LeagueSection } from '../league/sections'
 import { rankCell } from '../league/shade'
@@ -12,6 +13,7 @@ const KEYS = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'BENCH', 'OVERALL'] as const
 const LABEL: Record<(typeof KEYS)[number], string> = { QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', FLEX: 'Flex', BENCH: 'Bench', OVERALL: 'Lineup' }
 
 const recordOf = (t: { wins: number; losses: number; ties: number }) => `${t.wins}-${t.losses}${t.ties ? `-${t.ties}` : ''}`
+const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 export function League() {
   const { d, ranks, sim, lab } = useEngineCtx()
@@ -104,6 +106,48 @@ export function League() {
                     <td>{seeds.get(t.id) ?? '–'}</td>
                     <td>{pct(sim.playoff[t.id])}</td>
                     <td>{pct(sim.bye[t.id])}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </GlassCard>
+    ),
+    payout: (
+      <GlassCard>
+        <h2>Payout odds</h2>
+        <p className="muted small">
+          Buy-in {dollars(PAYOUT.buyIn)}. Champion {dollars(PAYOUT.champion)}, second {dollars(PAYOUT.second)}, third {dollars(PAYOUT.third)}, most regular-season points {dollars(PAYOUT.mostPoints)}.
+          Third is the winner of the Week {d.meta.lastWeek} game between the two semifinal losers. Most points is points for through Week {d.meta.regularWeeks}. Playoff games are not added.
+          Expected is the probability-weighted prizes from this run of simulate(). Net subtracts the buy-in. These frequencies move about ±2 points between runs.
+        </p>
+        <div className="table-wrap">
+          <table className="title-board">
+            <thead>
+              <tr>
+                <th className="league-name">Team</th>
+                <th>Champion</th>
+                <th>2nd</th>
+                <th>3rd</th>
+                <th>Most points</th>
+                <th>Expected</th>
+                <th>Net</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...teams].sort((a, b) => expectedPayout({ title: sim.title[b.id], second: sim.second[b.id], third: sim.third[b.id], mostPoints: sim.mostPoints[b.id] }) - expectedPayout({ title: sim.title[a.id], second: sim.second[a.id], third: sim.third[a.id], mostPoints: sim.mostPoints[a.id] })).map((t) => {
+                const gross = expectedPayout({ title: sim.title[t.id], second: sim.second[t.id], third: sim.third[t.id], mostPoints: sim.mostPoints[t.id] })
+                const mine = t.id === d.meta.myTeamId
+                return (
+                  <tr key={t.id} className={mine ? 'title-team mine' : 'title-team'}>
+                    <th className="league-name" scope="row">{t.name}</th>
+                    <td>{pct(sim.title[t.id])}</td>
+                    <td>{pct(sim.second[t.id])}</td>
+                    <td>{pct(sim.third[t.id])}</td>
+                    <td>{pct(sim.mostPoints[t.id])}</td>
+                    <td>{dollars(gross)}</td>
+                    <td>{dollars(gross - PAYOUT.buyIn)}</td>
                   </tr>
                 )
               })}
